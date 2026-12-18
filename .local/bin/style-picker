@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# style-picker: slanted-card picker for HyDE themes and wallpapers.
+#   style-picker wallpaper   pick a wallpaper of the current theme (default)
+#   style-picker theme       pick a HyDE theme
+# Cards are rendered once by ~/.local/lib/style-picker/cards.py and cached.
+set -euo pipefail
+
+mode="${1:-wallpaper}"
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/style-picker"
+themes="${XDG_CONFIG_HOME:-$HOME/.config}/hyde/themes"
+cards="$HOME/.local/lib/style-picker/cards.py"
+W=220 H=520 SHEAR=0.22
+
+pkill -x rofi && exit 0
+
+current_theme() {
+    sed -n 's/^HYDE_THEME="\(.*\)"/\1/p' "${XDG_STATE_HOME:-$HOME/.local/state}/hyde/staterc" | tail -1
+}
+
+case "$mode" in
+wallpaper | wall | w)
+    theme="$(current_theme)"
+    dir="$themes/$theme/wallpapers"
+    mapfile -t srcs < <(find -L "$dir" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) | sort)
+    prompt="󰸉  Wallpaper"
+    current="$(basename "$(readlink -f "${XDG_CACHE_HOME:-$HOME/.cache}/hyde/wall.set")")"
+    ;;
+theme | t)
+    srcs=()
+    names=()
+    for t in "$themes"/*/; do
+        t="${t%/}"
+        w="$(readlink -f "$t/wall.set" 2>/dev/null || true)"
+        [ -f "$w" ] || w="$(find -L "$t/wallpapers" -maxdepth 1 -type f | sort | head -1)"
+        [ -f "$w" ] || continue
+        srcs+=("$w")
+        names+=("$(basename "$t")")
+    done
+    prompt="  Theme"
+    current="$(current_theme)"
+    ;;
+*)
+    echo "usage: style-picker [wallpaper|theme]" >&2
+    exit 1
+    ;;
+esac
+
+[ "${#srcs[@]}" -gt 0 ] || { notify-send "style-picker" "Nothing to show"; exit 1; }
+mapfile -t rendered < <(python3 -I "$cards" "$cache" "$W" "$H" "$SHEAR" "${srcs[@]}")
+
+sel_index=0
+menu=""
+for i in "${!rendered[@]}"; do
+    card="${rendered[$i]#*$'\t'}"
+    if [ "$mode" = theme ] || [ "$mode" = t ]; then
+        label="${names[$i]}"
+    else
+        label="$(basename "${srcs[$i]%.*}")"
+    fi
+    [ "$label" = "${current%.*}" ] || [ "$label" = "$current" ] && sel_index=$i
+    menu+="${label}\x00icon\x1f${card}\n"
+done
+
+# size cards to the focused monitor
+read -r mon_w mon_h < <(hyprctl monitors -j | python3 -I -c 'import json,sys
+m=[m for m in json.load(sys.stdin) if m["focused"]][0]
+print(int(m["width"]/m["scale"]), int(m["height"]/m["scale"]))')
+icon=$((mon_h * 52 / 100))
+card_w=$((icon * (W + ${SHEAR#0.} * H / 100) / H))
+count=$((mon_w / (card_w - icon * 12 / 100) + 1))
+size_override="element-icon { size: ${icon}px; } element { width: ${card_w}px; } listview { lines: ${count}; spacing: -$((icon * 12 / 100))px; }"
+
+choice="$(printf '%b' "$menu" | rofi -dmenu -i -p "$prompt" -theme slanted -theme-str "$size_override" -format i -selected-row "$sel_index" || true)"
+[ -n "$choice" ] || exit 0
+
+if [ "$mode" = theme ] || [ "$mode" = t ]; then
+    hyde-shell theme.switch -s "${names[$choice]}"
+else
+    hyde-shell wallpaper -s "${srcs[$choice]}" --global
+fi

@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# go-menu: "Go..." main menu for HyDE (rofi). Run: go-menu  [section]
+# Sections: apps learn trigger style setup install remove update about system
+set -uo pipefail
+
+term="kitty"
+edit() { $term -e nvim "$@" & }
+run_in_term() { $term --hold -e sh -c "$1" & }
+
+# show NAME ITEM... ; items are "glyph|Label|>" (">" marks a submenu)
+show() {
+    local prompt="$1"; shift
+    local lines="" i=0 n=$#
+    for it in "$@"; do
+        IFS='|' read -r g l sub <<<"$it"
+        if [ -n "$sub" ]; then
+            lines+="$(printf ' %s   %-24s›' "$g" "$l")\n"
+        else
+            lines+="$(printf ' %s   %s' "$g" "$l")\n"
+        fi
+    done
+    # Enter / Right = open, Esc / Left = back (prints nothing)
+    printf '%b' "$lines" | rofi -dmenu -i -theme go -p "$prompt" -format i \
+        -kb-move-char-back "Control+b" -kb-move-char-forward "Control+f" \
+        -kb-accept-entry "Return,KP_Enter,Right" -kb-cancel "Escape,Left" \
+        -theme-str "listview { lines: $n; }" 2>/dev/null
+}
+
+confirm() { [ "$(show "$1?" "|$1 now|" "|Cancel|")" = 0 ]; }
+
+pkill -x rofi && exit 0
+
+main() {
+    local items=(
+        "󰀻|Apps|>" "󰑴|Learn|>" "󱓞|Trigger|>" "󰸌|Style|>" "|Setup|>"
+        "󰏓|Install|>" "󰆴|Remove|>" "󰚰|Update|>" "|About|" "|System|>"
+    )
+    case "$(show "Go" "${items[@]}")" in
+        0) apps ;; 1) learn ;; 2) trigger ;; 3) style ;; 4) setup ;;
+        5) install ;; 6) remove ;; 7) update ;; 8) about ;; 9) system ;;
+    esac
+}
+
+apps()    { hyde-shell rofilaunch d; }
+about()   { run_in_term "fastfetch"; }
+update()  {
+    case "$(show "Update" "󰚰|System packages (yay -Syu)|" "󰑓|Reload HyDE / Hyprland|" "󰋊|Waybar|")" in
+        0) run_in_term "yay -Syu" ;;
+        1) hyprctl reload ;;
+        2) pkill -SIGUSR2 waybar ;;
+        "") main ;;
+    esac
+}
+learn() {
+    case "$(show "Learn" "|Keybindings|" "|Rice guide (terminal tools)|" "󰣇|Arch Wiki|" "|Hyprland Wiki|" "|HyDE docs|")" in
+        0) hyde-shell keybinds_hint ;;
+        1) $term -e less "$HOME/rice-guide.md" & ;;
+        2) xdg-open "https://wiki.archlinux.org" ;;
+        3) xdg-open "https://wiki.hypr.land" ;;
+        4) xdg-open "https://hydeproject.pages.dev" ;;
+        "") main ;;
+    esac
+}
+trigger() {
+    case "$(show "Trigger" "󰹑|Screenshot: area|" "󰍹|Screenshot: monitor|" "󰊄|Screenshot: text (OCR)|" "|Color picker|" "󰞅|Emoji|" "󰅍|Clipboard history|")" in
+        0) hyde-shell screenshot s ;;
+        1) hyde-shell screenshot m ;;
+        2) hyde-shell screenshot sc ;;
+        3) hyprpicker -an ;;
+        4) hyde-shell emoji-picker ;;
+        5) hyde-shell cliphist ;;
+        "") main ;;
+    esac
+}
+style() {
+    case "$(show "Style" "󰸉|Wallpaper|" "|Theme|" "󰕮|Waybar layout|" "󰾆|Workflow (blur / gaming)|")" in
+        0) style-picker wallpaper ;;
+        1) style-picker theme ;;
+        2) hyde-shell waybar --select ;;
+        3) hyde-shell workflows --select ;;
+        "") main ;;
+    esac
+}
+setup() {
+    case "$(show "Setup" "|Hyprland (hyprland.lua)|" "󰕮|Waybar style|" "|Kitty|" "|Fastfetch|" "󰎆|rmpc music player|")" in
+        0) edit "$HOME/.config/hypr/hyprland.lua" ;;
+        1) edit "$HOME/.config/waybar/user-style.css" ;;
+        2) edit "$HOME/.config/kitty/kitty.conf" ;;
+        3) edit "$HOME/.config/fastfetch/config.jsonc" ;;
+        4) edit "$HOME/.config/rmpc/config.ron" ;;
+        "") main ;;
+    esac
+}
+install() {
+    run_in_term "yay -Slq | fzf --multi --prompt='install> ' --preview 'yay -Si {1}' | xargs -ro yay -S"
+}
+remove() {
+    run_in_term "pacman -Qqe | fzf --multi --prompt='remove> ' --preview 'pacman -Qi {1}' | xargs -ro sudo pacman -Rns"
+}
+system() {
+    case "$(show "System" "|Lock|" "󰍃|Logout menu|" "󰤄|Suspend|" "|Reboot|" "|Shutdown|")" in
+        0) hyde-shell lockscreen.sh ;;
+        1) hyde-shell logoutlaunch 2 ;;
+        2) systemctl suspend ;;
+        3) confirm "Reboot" && systemctl reboot ;;
+        4) confirm "Shutdown" && systemctl poweroff ;;
+        "") main ;;
+    esac
+}
+
+case "${1:-main}" in
+    main | apps | learn | trigger | style | setup | install | remove | update | about | system) "${1:-main}" ;;
+    *) echo "usage: go-menu [section]" >&2; exit 1 ;;
+esac

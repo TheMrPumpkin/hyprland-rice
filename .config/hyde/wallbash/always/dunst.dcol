@@ -1,0 +1,17 @@
+${cacheDir}/wallbash/dunst.conf|${WALLBASH_SCRIPTS}/dunst.sh
+
+[urgency_low]
+    background = "#<wallbash_pry1>A6"
+    foreground = "#<wallbash_txt1>"
+    frame_color = "#<wallbash_3xa5>80"
+    highlight = "#<wallbash_3xa5>"
+    icon = "${iconsDir}/Wallbash-Icon/hyprdots.svg"
+    timeout = 5
+
+[urgency_normal]
+    background = "#<wallbash_pry1>A6"
+    foreground = "#<wallbash_txt1>"
+    frame_color = "#<wallbash_1xa5>99"
+    highlight = "#<wallbash_1xa5>"
+    icon = "${iconsDir}/Wallbash-Icon/hyprdots.svg"
+    timeout = 5

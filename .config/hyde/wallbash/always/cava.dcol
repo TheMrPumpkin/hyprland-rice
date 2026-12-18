@@ -1,0 +1,12 @@
+${cacheDir}/wallbash/cava|${WALLBASH_SCRIPTS}/cava.sh
+[color]
+ gradient = 1
+ gradient_count = 8
+ gradient_color_1 = '#292C52'
+ gradient_color_2 = '#3A3D6B'
+ gradient_color_3 = '#4B517D'
+ gradient_color_4 = '#575D8F'
+ gradient_color_5 = '#656EA3'
+ gradient_color_6 = '#7A84C2'
+ gradient_color_7 = '#DF9AE6'
+ gradient_color_8 = '#E9AAF0'

@@ -1,0 +1,64 @@
+/* Slanted card picker (style-picker). Colors come from HyDE's generated theme.rasi */
+@import "~/.config/rofi/theme.rasi"
+
+configuration { show-icons: true; }
+
+* {
+    font:             "JetBrainsMono Nerd Font 11";
+    background-color: transparent;
+    text-color:       @main-fg;
+}
+window {
+    location:         center;
+    anchor:           center;
+    fullscreen:       false;
+    width:            100%;
+    transparency:     "real";
+    background-color: #11111bb3;
+    border:           0;
+    padding:          28px 0px 18px 0px;
+}
+mainbox {
+    children:         [ "inputbar", "listview" ];
+    spacing:          14px;
+}
+inputbar {
+    children:         [ "prompt", "entry" ];
+    margin:           0px 40%;
+    padding:          8px 16px;
+    border-radius:    999px;
+    background-color: #1e1e2ecc;
+    spacing:          10px;
+}
+prompt   { text-color: @main-br; }
+entry    { placeholder: "filter..."; placeholder-color: #6c7086; }
+listview {
+    layout:           horizontal;
+    lines:            1;
+    columns:          1;
+    fixed-height:     true;
+    padding:          0px 40px;
+    scrollbar:        false;
+    cycle:            true;
+}
+element {
+    orientation:      vertical;
+    padding:          6px;
+    spacing:          8px;
+    border:           0px 0px 3px 0px;
+    border-color:     transparent;
+}
+element selected.normal {
+    border-color:     @main-br;
+}
+element-icon {
+    horizontal-align: 0.5;
+}
+element-text {
+    horizontal-align: 0.5;
+    font:             "JetBrainsMono Nerd Font Bold 10";
+    text-color:       #a6adc8;
+}
+element-text selected {
+    text-color:       @main-br;
+}

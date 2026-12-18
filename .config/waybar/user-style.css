@@ -1,0 +1,6 @@
+/* User custom styles */
+
+/* PrawnBalls look: solid dark strip behind the pills (Catppuccin Mocha crust) */
+window#waybar {
+    background: alpha(#11111b, 0.75);
+}
